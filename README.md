@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Campfire
 
-## Getting Started
+A social wellness application that combines personal
+movement plans, shared check-ins, and supportive communities.
 
-First, run the development server:
+## The Problem
+
+Traditional fitness applications often focus on individual
+performance and competition. Campfire explores a more
+supportive, flexible experience for users.
+
+## Features
+
+- Shared squad campfire
+- Anonymous session authentication
+- Private squad invitation codes
+- Adaptive movement suggestions
+- Meal photo journal
+- Progress dashboard
+- Live squad cheers
+- On-device camera motion detection
+- Database-backed rate limiting
+
+## Technology Stack
+
+- Next.js
+- TypeScript
+- Tailwind CSS
+- Supabase
+- PostgreSQL
+- Browser MediaDevices API
+- Canvas API
+
+## Run Locally
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Configure a local `.env.local` file:
+
+```env
+SUPABASE_URL=your_project_url
+SUPABASE_SECRET_KEY=your_server_key
+```
+
+Start the application:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Privacy and Security
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Camera frames are processed locally.
+- Photos remain in browser storage.
+- Secret keys are used only on the server.
+- Sessions use HttpOnly cookies and hashed tokens.
+- Database tables use Row Level Security.
+- Squad cheers accept predefined messages only.
 
-## Learn More
+## Current Limitations
 
-To learn more about Next.js, take a look at the following resources:
+- Movement recommendations use rule-based logic.
+- Motion detection uses camera frame differences,
+  not AI pose estimation.
+- The meal journal supports one editable saved entry.
+- Full activity history is not implemented.
+- Security controls are designed for a prototype.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Vision
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Campfire makes wellness more supportive by connecting
+personal wellbeing with shared community experiences.

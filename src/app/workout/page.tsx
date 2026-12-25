@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { me, today } from "@/lib/squad";
+import { me } from "@/lib/squad";
+import {
+  recordCheckIn,
+  type CheckInKind,
+} from "@/lib/checkins";
 
 const exercises = [
   {
@@ -21,20 +25,19 @@ const exercises = [
 
 export default function Workout() {
   const router = useRouter();
+
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const exercise = exercises[step];
 
-  async function finish() {
+  async function finish(kind: CheckInKind) {
     setSaving(true);
     setError("");
 
     try {
-      const user = me();
-
-      if (user) {
+      if (me()) {
         const res = await fetch("/api/squad", {
           method: "POST",
           headers: {
@@ -42,14 +45,15 @@ export default function Workout() {
           },
           body: JSON.stringify({
             action: "done",
-            id: user.id,
           }),
         });
 
-        if (!res.ok) throw new Error("Save failed");
+        if (!res.ok) {
+          throw new Error("Save failed");
+        }
       }
 
-      localStorage.setItem("lastDone", today());
+      recordCheckIn(kind);
       router.push("/");
     } catch {
       setError("Could not save your check-in. Try again.");
@@ -57,11 +61,26 @@ export default function Workout() {
     }
   }
 
+  function nextActivity() {
+    if (step < exercises.length - 1) {
+      setStep((previous) => previous + 1);
+    } else {
+      finish("movement");
+    }
+  }
+
   return (
-    <div className="space-y-6 text-center">
-      <p className="text-mute">
-        Activity {step + 1} of {exercises.length}
-      </p>
+    <main className="space-y-6 pb-6">
+
+      <header>
+        <h1 className="text-[28px] font-bold tracking-tight">
+          Movement session
+        </h1>
+
+        <p className="mt-1 text-sm text-mute">
+          Activity {step + 1} of {exercises.length}
+        </p>
+      </header>
 
       <div className="h-2 overflow-hidden rounded-full bg-card">
         <div
@@ -72,45 +91,50 @@ export default function Workout() {
         />
       </div>
 
-      <div className="rounded-3xl bg-card p-10">
-        <div className="text-6xl">🌿</div>
+      <section className="rounded-2xl border border-white/10 bg-card p-6">
 
-        <h1 className="mt-5 text-3xl font-extrabold">
+        <p className="text-xs text-lime">
+          Current activity
+        </p>
+
+        <h2 className="mt-4 text-2xl font-bold">
           {exercise.name}
-        </h1>
+        </h2>
 
-        <p className="mt-4 text-mute">{exercise.tip}</p>
-      </div>
+        <p className="mt-3 text-sm text-mute">
+          {exercise.tip}
+        </p>
+
+      </section>
 
       <p className="text-sm text-mute">
-        Take breaks whenever you need. Stop if you feel discomfort.
+        Take breaks whenever needed. Stop if you feel discomfort.
       </p>
 
       <button
         className="btn"
         disabled={saving}
-        onClick={() =>
-          step < exercises.length - 1
-            ? setStep(step + 1)
-            : finish()
-        }
+        onClick={nextActivity}
       >
-        {step < exercises.length - 1
-          ? "Next activity"
-          : saving
-            ? "Saving..."
-            : "🔥 Add my log to the fire"}
+        {saving
+          ? "Saving..."
+          : step < exercises.length - 1
+            ? "Next activity →"
+            : "Save movement check-in"}
       </button>
 
       <button
-        className="w-full text-mute"
+        className="w-full rounded-xl border border-white/10 p-4 text-sm text-mute"
         disabled={saving}
-        onClick={finish}
+        onClick={() => finish("rest")}
       >
-        Finish or take a rest day
+        Record a rest check-in
       </button>
 
-      {error && <p className="text-red-400">{error}</p>}
-    </div>
+      {error && (
+        <p className="text-sm text-red-400">{error}</p>
+      )}
+
+    </main>
   );
 }

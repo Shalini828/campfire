@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { me, today, type Member } from "@/lib/squad";
-import Cheers from "@/components/Cheers";
 
 export default function Today() {
   const [squad, setSquad] = useState<Member[]>([]);
@@ -85,6 +84,23 @@ export default function Today() {
           CF
         </Link>
       </header>
+
+      <Link
+        href="/shift"
+        className="flex items-center gap-4 rounded-2xl border border-lime/20 bg-[#131c10] p-4"
+      >
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime/10 text-lime">
+          ✦
+        </div>
+
+        <div className="flex-1">
+          <p className="text-sm font-semibold">Campfire Shift</p>
+
+          <p className="mt-1 text-xs text-mute">Discover what fits your day</p>
+        </div>
+
+        <span className="text-xl text-lime">›</span>
+      </Link>
 
       <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111711]">
         <div className="flex justify-between p-5 pb-0">
@@ -239,7 +255,6 @@ export default function Today() {
           <span className="text-xl text-mute">›</span>
         </Link>
       </section>
-      <Cheers />
     </main>
   );
 }

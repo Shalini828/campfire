@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Cheers from "@/components/Cheers";
 import { me, today, type Member } from "@/lib/squad";
 
 type Identity = {
@@ -252,6 +253,8 @@ export default function Squad() {
         <p className="text-sm text-red-400">{error}</p>
       )}
 
+
+{user && <Cheers />}
     </main>
   );
 }
