@@ -100,3 +100,12 @@ REVOKE ALL ON FUNCTION public.campfire_allow_request(
 GRANT EXECUTE ON FUNCTION public.campfire_allow_request(
   text, text, bigint, integer
 ) TO service_role;
+
+
+ALTER TABLE public.campfire_members
+ADD COLUMN IF NOT EXISTS account_handle text,
+ADD COLUMN IF NOT EXISTS password_hash text;
+
+CREATE UNIQUE INDEX IF NOT EXISTS campfire_account_handle_idx
+ON public.campfire_members (lower(account_handle))
+WHERE account_handle IS NOT NULL;

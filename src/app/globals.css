@@ -14,3 +14,162 @@
 body { background: #000; color: var(--color-ink); }
 .btn { width: 100%; border-radius: 14px; padding: 16px; font-weight: 800;
   background: var(--color-lime); color: var(--color-on-lime); }
+
+
+.campfire-glow {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 132, 38, 0.28),
+    transparent 70%
+  );
+  transition: opacity 700ms ease;
+}
+
+.campfire-flame {
+  position: absolute;
+  bottom: 20px;
+  transform-origin: center bottom;
+  animation: campfire-flicker 2.5s ease-in-out infinite;
+}
+
+.flame-main {
+  left: 49px;
+  width: 74px;
+  height: 112px;
+  --tilt: -12deg;
+  border-radius: 70% 30% 55% 45% / 76% 55% 45% 24%;
+  background: linear-gradient(
+    155deg,
+    #ffcf55,
+    #ff8024 55%,
+    #ce4616
+  );
+}
+
+.flame-left {
+  left: 26px;
+  width: 58px;
+  height: 70px;
+  --tilt: 12deg;
+  border-radius: 70% 30% 60% 40%;
+  background: linear-gradient(#ffad40, #ed5c20);
+  animation-duration: 1.9s;
+}
+
+.flame-inner {
+  left: 62px;
+  width: 40px;
+  height: 62px;
+  --tilt: -5deg;
+  border-radius: 70% 30% 55% 45%;
+  background: linear-gradient(#fff6ce, #ffd34d);
+  animation-duration: 2.1s;
+}
+
+.campfire-ember {
+  position: absolute;
+  bottom: 72px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffbd66;
+  animation: campfire-rise 3s ease-out infinite;
+}
+
+@keyframes campfire-flicker {
+  0%, 100% {
+    transform: rotate(var(--tilt, 0deg)) scale(1, 1);
+  }
+  50% {
+    transform: rotate(var(--tilt, 0deg)) scale(0.96, 1.06);
+  }
+}
+
+@keyframes campfire-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-85px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campfire-flame,
+  .campfire-ember {
+    animation: none;
+  }
+  .campfire-ember {
+    display: none;
+  }
+}
+
+/* App-wide interaction styling */
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #343d32 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #343d32;
+  border-radius: 10px;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:where(button, a, input, textarea, summary):focus-visible {
+  outline: 2px solid #baff00;
+  outline-offset: 3px;
+}
+
+.btn {
+  transition:
+    transform 150ms ease,
+    opacity 150ms ease,
+    background-color 150ms ease;
+}
+
+.btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -60,11 +60,72 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
 
+    if (body.action === "switch") {
+      const member = await getSession(req);
+
+      if (!member) {
+        return fail("Sign in or join a squad first.", 401);
+      }
+
+      if (!(await allowRequest("squad-switch", member.id, 60, 5))) {
+        return fail("Too many requests. Try again shortly.", 429);
+      }
+
+      if (!["create", "join"].includes(body.mode)) {
+        return fail("Invalid squad action.");
+      }
+
+      let code = "";
+
+      if (body.mode === "create") {
+        code = randomBytes(6).toString("hex").toUpperCase();
+      } else {
+        code =
+          typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+
+        if (!/^[A-F0-9]{12}$/.test(code)) {
+          return fail("Invalid invite code.");
+        }
+
+        const { data, error } = await db()
+          .from("campfire_members")
+          .select("id")
+          .eq("code", code)
+          .limit(1);
+
+        if (error) throw error;
+
+        if (!data?.length) {
+          return fail("Squad not found.", 404);
+        }
+      }
+
+      const { data, error } = await db()
+        .from("campfire_members")
+        .update({ code })
+        .eq("id", member.id)
+        .eq("code", member.code)
+        .select("id, code")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        return fail("Squad membership changed. Try again.", 409);
+      }
+
+      return NextResponse.json(data);
+    }
+
     if (body.action === "done") {
       const member = await getSession(req);
 
       if (!member) {
         return fail("Session expired.", 401);
+      }
+
+      if (body.expectedMemberId && body.expectedMemberId !== member.id) {
+        return fail("Session mismatch.", 409);
       }
 
       const { error } = await db()
@@ -76,7 +137,6 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({ ok: true });
     }
-
     const existing = await getSession(req);
 
     if (existing) {

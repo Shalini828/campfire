@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const BASE = "http://localhost:3000";
+const BASE =
+  process.env.CAMPFIRE_TEST_URL || "http://localhost:3001";
 
 async function post(
   path: string,

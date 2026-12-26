@@ -71,7 +71,7 @@ export async function getSession(req: NextRequest) {
 
   const { data, error } = await db()
     .from("campfire_members")
-    .select("id, code, name, last_done")
+    .select("id, code, name, last_done, account_handle")
     .eq("session_hash", hash(token))
     .maybeSingle();
 
@@ -101,4 +101,30 @@ export async function allowRequest(
   if (error) throw error;
 
   return data === true;
+}
+
+
+export async function revokeSession(req: NextRequest) {
+  const token = req.cookies.get(COOKIE_NAME)?.value;
+
+  if (token) {
+    const { error } = await db()
+      .from("campfire_members")
+      .update({ session_hash: null })
+      .eq("session_hash", hash(token));
+
+    if (error) throw error;
+  }
+
+  const response = NextResponse.json({ ok: true });
+
+  response.cookies.set(COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: 0,
+  });
+
+  return response;
 }

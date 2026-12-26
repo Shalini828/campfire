@@ -1,186 +1,333 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Plus, Search, ImagePlus, ArrowLeft, Trash2 } from "lucide-react";
+
+import {
+  getRecipes,
+  saveRecipes,
+  compressPhoto,
+  type Recipe,
+} from "@/lib/recipes";
 
 export default function Food() {
-  const [photo, setPhoto] = useState("");
-  const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [draft, setDraft] = useState<Recipe | null>(null);
+  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
-    setPhoto(localStorage.getItem("foodPhoto") || "");
-    setTitle(localStorage.getItem("foodTitle") || "");
-    setNote(localStorage.getItem("foodNote") || "");
+    setRecipes(getRecipes());
   }, []);
 
-  function selectPhoto(file?: File) {
-    if (!file) return;
+  const filtered = recipes.filter((recipe) =>
+    `${recipe.title} ${recipe.note}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please select an image.");
+  function createRecipe() {
+    setError("");
+
+    if (recipes.length >= 12) {
+      setError("Your local recipe collection is full.");
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Choose an image smaller than 2 MB.");
-      return;
+    setDraft({
+      id: crypto.randomUUID(),
+      title: "",
+      note: "",
+      photo: "",
+      updatedAt: null,
+    });
+  }
+
+  async function upload(file?: File) {
+    if (!file || !draft) return;
+
+    const id = draft.id;
+
+    setProcessing(true);
+    setError("");
+
+    try {
+      const photo = await compressPhoto(file);
+
+      setDraft((current) =>
+        current?.id === id
+          ? { ...current, photo }
+          : current
+      );
+    } catch {
+      setError("Could not process the selected image.");
+    } finally {
+      setProcessing(false);
     }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      setPhoto(String(reader.result));
-      setSaved(false);
-      setError("");
-    };
-
-    reader.readAsDataURL(file);
   }
 
   function save() {
+    if (!draft || !draft.title.trim()) {
+      setError("Enter a recipe name.");
+      return;
+    }
+
+    const updated = [
+      {
+        ...draft,
+        title: draft.title.trim(),
+        updatedAt: new Date().toISOString(),
+      },
+      ...recipes.filter((recipe) => recipe.id !== draft.id),
+    ];
+
     try {
-      localStorage.setItem("foodPhoto", photo);
-      localStorage.setItem("foodTitle", title);
-      localStorage.setItem("foodNote", note);
-      setSaved(true);
+      saveRecipes(updated);
+      setRecipes(updated);
+      setDraft(null);
       setError("");
     } catch {
-      setError("Not enough browser storage.");
+      setError("Could not save. Browser storage may be full.");
     }
+  }
+
+  function remove() {
+    if (!draft) return;
+
+    if (!window.confirm("Delete this saved recipe?")) return;
+
+    const updated = recipes.filter(
+      (recipe) => recipe.id !== draft.id
+    );
+
+    try {
+      saveRecipes(updated);
+      setRecipes(updated);
+      setDraft(null);
+      setError("");
+    } catch {
+      setError("Could not delete recipe.");
+    }
+  }
+
+  if (draft) {
+    return (
+      <main className="space-y-5 pb-6">
+
+        <button
+          onClick={() => {
+            setDraft(null);
+            setError("");
+          }}
+          className="flex items-center gap-2 text-sm text-mute"
+        >
+          <ArrowLeft size={16} />
+          Collection
+        </button>
+
+        <h1 className="text-[28px] font-bold tracking-tight">
+          {recipes.some((r) => r.id === draft.id)
+            ? "Edit recipe"
+            : "New recipe"}
+        </h1>
+
+        <label className="flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-card">
+
+          {draft.photo ? (
+            <img
+              src={draft.photo}
+              alt="Recipe preview"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-3 text-mute">
+              <ImagePlus size={28} strokeWidth={1.5} />
+
+              <span className="text-sm">
+                {processing ? "Processing..." : "Add recipe photo"}
+              </span>
+            </div>
+          )}
+
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => upload(e.target.files?.[0])}
+          />
+
+        </label>
+
+        {draft.photo && (
+          <button
+            className="text-xs text-mute"
+            onClick={() => setDraft({ ...draft, photo: "" })}
+          >
+            Remove photo
+          </button>
+        )}
+
+        <div>
+          <label className="mb-2 block text-sm">
+            Recipe name
+          </label>
+
+          <input
+            value={draft.title}
+            maxLength={80}
+            onChange={(e) =>
+              setDraft({ ...draft, title: e.target.value })
+            }
+            placeholder="Name your recipe"
+            className="w-full rounded-xl border border-white/10 bg-card p-4 text-sm outline-none focus:border-lime"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm">
+            Ingredients & notes
+          </label>
+
+          <textarea
+            value={draft.note}
+            maxLength={2000}
+            onChange={(e) =>
+              setDraft({ ...draft, note: e.target.value })
+            }
+            placeholder="Write ingredients and preparation steps..."
+            className="min-h-40 w-full rounded-xl border border-white/10 bg-card p-4 text-sm outline-none focus:border-lime"
+          />
+        </div>
+
+        <button
+          className="btn"
+          disabled={processing}
+          onClick={save}
+        >
+          Save recipe
+        </button>
+
+        {recipes.some((r) => r.id === draft.id) && (
+          <button
+            onClick={remove}
+            className="flex w-full items-center justify-center gap-2 py-3 text-sm text-red-400"
+          >
+            <Trash2 size={16} />
+            Delete recipe
+          </button>
+        )}
+
+        {error && <p className="text-sm text-red-400">{error}</p>}
+
+      </main>
+    );
   }
 
   return (
     <main className="space-y-6 pb-6">
 
-      <header>
-        <h1 className="text-[28px] font-bold tracking-tight">
-          Food journal
-        </h1>
+      <header className="flex items-center justify-between">
 
-        <p className="mt-1 text-sm text-mute">
-          Your meals and recipe inspiration
-        </p>
+        <div>
+          <h1 className="text-[28px] font-bold tracking-tight">
+            Food collection
+          </h1>
+
+          <p className="mt-1 text-sm text-mute">
+            {recipes.length} saved recipes
+          </p>
+        </div>
+
+        <button
+          onClick={createRecipe}
+          aria-label="Add recipe"
+          className="rounded-xl bg-lime p-3 text-black"
+        >
+          <Plus size={23} />
+        </button>
+
       </header>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">
-            Meal photo
-          </h2>
+      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-card px-4">
 
-          {photo && (
+        <Search size={18} className="text-mute" />
+
+        <input
+          className="w-full bg-transparent py-4 text-sm outline-none"
+          placeholder="Search your recipes"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+
+      </div>
+
+      {filtered.length === 0 ? (
+        <section className="rounded-2xl border border-white/10 bg-card p-8 text-center">
+
+          <ImagePlus size={30} className="mx-auto text-mute" />
+
+          <p className="mt-4 text-sm font-semibold">
+            {search ? "No matching recipes" : "Your collection is empty"}
+          </p>
+
+          {!search && (
             <button
-              className="text-xs text-mute"
-              onClick={() => {
-                setPhoto("");
-                setSaved(false);
-              }}
+              onClick={createRecipe}
+              className="mt-4 text-sm text-lime"
             >
-              Remove
+              Add your first recipe →
             </button>
           )}
-        </div>
 
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-card">
+        </section>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
 
-          {photo ? (
-            <img
-              src={photo}
-              alt="Meal preview"
-              className="aspect-[4/3] w-full object-cover"
-            />
-          ) : (
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-3 py-10">
+          {filtered.map((recipe) => (
+            <button
+              key={recipe.id}
+              onClick={() => {
+                setDraft({ ...recipe });
+                setError("");
+              }}
+              className="overflow-hidden rounded-xl border border-white/10 bg-card text-left"
+            >
 
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 text-2xl text-lime">
-                +
+              {recipe.photo ? (
+                <img
+                  src={recipe.photo}
+                  alt={recipe.title}
+                  className="aspect-[4/3] w-full object-cover"
+                />
+              ) : (
+                <div className="flex aspect-[4/3] items-center justify-center bg-white/5">
+                  <ImagePlus size={24} className="text-mute" />
+                </div>
+              )}
+
+              <div className="p-3">
+
+                <h2 className="truncate text-sm font-semibold">
+                  {recipe.title}
+                </h2>
+
+                <p className="mt-1 line-clamp-2 text-xs text-mute">
+                  {recipe.note || "View recipe"}
+                </p>
+
               </div>
 
-              <span className="text-sm font-semibold">
-                Add a photo
-              </span>
+            </button>
+          ))}
 
-              <span className="text-xs text-mute">
-                Image files up to 2 MB
-              </span>
-
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(e) =>
-                  selectPhoto(e.target.files?.[0])
-                }
-              />
-            </label>
-          )}
-
-          {photo && (
-            <label className="block cursor-pointer border-t border-white/10 p-3 text-center text-sm text-lime">
-              Change photo
-
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(e) =>
-                  selectPhoto(e.target.files?.[0])
-                }
-              />
-            </label>
-          )}
         </div>
-      </section>
-
-      <section className="space-y-4">
-        <div>
-          <label className="mb-2 block text-sm font-medium">
-            Meal name
-          </label>
-
-          <input
-            className="w-full rounded-xl border border-white/10 bg-card p-3 text-sm outline-none focus:border-lime"
-            placeholder="e.g. Homemade vegetable pulao"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setSaved(false);
-            }}
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium">
-            Recipe notes
-          </label>
-
-          <textarea
-            className="min-h-28 w-full resize-none rounded-xl border border-white/10 bg-card p-3 text-sm outline-none focus:border-lime"
-            placeholder="Ingredients, preparation or ideas..."
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              setSaved(false);
-            }}
-          />
-        </div>
-      </section>
-
-      <button
-        className="btn"
-        onClick={save}
-      >
-        {saved ? "✓ Entry saved" : "Save entry"}
-      </button>
-
-      {error && (
-        <p className="text-sm text-red-400">{error}</p>
       )}
 
+      {error && <p className="text-sm text-red-400">{error}</p>}
+
       <p className="text-center text-xs text-mute">
-        Private · Stored on this device
+        Private collection · Stored on this device
       </p>
 
     </main>
